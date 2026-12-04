@@ -10,12 +10,14 @@ class DomainMetricsDayItem(BaseModel):
     surfaces: int
     citations: int
     full_text: int
+    grounded: int = 0
 
 
 class DomainMetricsResponse(BaseSchema):
     surfaces: int
     citations: int
     full_text: int
+    grounded: int = 0
 
 
 class DomainMetricsTimeWindowResponse(BaseSchema):
@@ -23,6 +25,7 @@ class DomainMetricsTimeWindowResponse(BaseSchema):
     total_surfaces: int
     total_citations: int
     total_full_text: int
+    total_grounded: int = 0
 
 
 class HitShareItem(BaseModel):

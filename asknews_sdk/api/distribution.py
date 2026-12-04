@@ -88,7 +88,7 @@ class DistributionAPI(BaseAPI[APIClient]):
         page: int = 1,
         start_date: Optional[int] = None,
         end_date: Optional[int] = None,
-        metric: Literal["surface", "citation", "grounded"] = "surface",
+        metric: Literal["surface", "citation", "grounded", "full_text"] = "surface",
         *,
         http_headers: Optional[Dict] = None,
     ) -> TopNArticlesForDomainResponse:
@@ -191,7 +191,7 @@ class AsyncDistributionAPI(BaseAPI[AsyncAPIClient]):
         page: int = 1,
         start_date: Optional[int] = None,
         end_date: Optional[int] = None,
-        metric: Literal["surface", "citation", "grounded"] = "surface",
+        metric: Literal["surface", "citation", "grounded", "full_text"] = "surface",
         *,
         http_headers: Optional[Dict] = None,
     ) -> TopNArticlesForDomainResponse:
