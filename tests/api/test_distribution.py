@@ -158,7 +158,7 @@ async def test_get_domain_hit_share(
 
 
 @pytest.mark.parametrize("is_async", [False, True])
-@pytest.mark.parametrize("metric", [None, "surface", "citation", "grounded"])
+@pytest.mark.parametrize("metric", [None, "surface", "citation", "grounded", "full_text"])
 async def test_get_top_n_articles_for_domains(
     is_async, metric, sync_distribution_api, async_distribution_api, response_mock
 ):
