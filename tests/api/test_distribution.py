@@ -39,7 +39,7 @@ async def test_async_sdk_exposes_distribution_api():
 
 
 def test_sync_get_domain_metrics(sync_distribution_api: DistributionAPI, response_mock: MockRouter):
-    payload = {"surfaces": 12, "citations": 7, "full_text": 3}
+    payload = {"surfaces": 12, "citations": 7, "full_text": 3, "grounded": 4}
     mock_route = response_mock.get("/v1/distribution/stats/metrics").respond(json=payload)
 
     response = sync_distribution_api.get_domain_metrics(
@@ -50,6 +50,7 @@ def test_sync_get_domain_metrics(sync_distribution_api: DistributionAPI, respons
     )
 
     assert response == DomainMetricsResponse(**payload)
+    assert response.grounded == 4
     request = mock_route.calls.last.request
     assert request.method == "GET"
     assert request.headers["accept"] == DomainMetricsResponse.__content_type__
@@ -65,10 +66,13 @@ def test_sync_get_domain_metrics_timeseries(
     sync_distribution_api: DistributionAPI, response_mock: MockRouter
 ):
     payload = {
-        "data": [{"day": "2026-08-01", "surfaces": 5, "citations": 3, "full_text": 1}],
+        "data": [
+            {"day": "2026-08-01", "surfaces": 5, "citations": 3, "full_text": 1, "grounded": 2}
+        ],
         "total_surfaces": 5,
         "total_citations": 3,
         "total_full_text": 1,
+        "total_grounded": 2,
     }
     mock_route = response_mock.get("/v1/distribution/stats/metrics_timeseries").respond(
         json=payload
@@ -77,6 +81,8 @@ def test_sync_get_domain_metrics_timeseries(
     response = sync_distribution_api.get_domain_metrics_timeseries(DOMAIN_NAMES)
 
     assert response == DomainMetricsTimeWindowResponse(**payload)
+    assert response.data[0].grounded == 2
+    assert response.total_grounded == 2
     request = mock_route.calls.last.request
     assert request.method == "GET"
     assert request.headers["accept"] == DomainMetricsTimeWindowResponse.__content_type__
