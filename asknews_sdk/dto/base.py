@@ -153,6 +153,7 @@ class Article(BaseModel):
     ] = None
     authors: Optional[List[Author]] = None
     full_text: Optional[str] = None
+    publisher_metadata: Optional[Dict] = None
     image_description: Optional[str] = None
     original_language_summary: Optional[str] = None
     crawl_date: Optional[AwareDatetime] = None
