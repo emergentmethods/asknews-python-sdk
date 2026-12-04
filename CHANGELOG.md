@@ -1,3 +1,11 @@
+## 0.16.3 (2026-12-04)
+
+### Fix
+
+- Allow full-text ranking for top domain articles
+- Add optional publisher_metadata dict to Article
+- Add grounded counts to the domain metrics responses
+
 ## 0.16.2 (2026-11-18)
 
 ### Fix
