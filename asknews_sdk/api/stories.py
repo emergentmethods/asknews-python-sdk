@@ -1,3 +1,4 @@
+import warnings
 from typing import Dict, List, Literal, Optional, Union
 from uuid import UUID
 
@@ -9,6 +10,9 @@ from asknews_sdk.dto.stories import StoriesResponse, StoryResponse
 class StoriesAPI(BaseAPI[APIClient]):
     """
     Stories API
+
+    Deprecated: use the Storylines API (`storylines`), which calls the `/v1/storylines`
+    routes. These methods keep calling the deprecated `/v1/stories` routes.
 
     https://docs.asknews.app/en/reference#tag--stories
     """
@@ -70,7 +74,9 @@ class StoriesAPI(BaseAPI[APIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
-        Get the news stories.
+        Deprecated: use `storylines.search_storylines`, which takes the same arguments.
+
+        List and filter storylines through the deprecated `/v1/stories` route.
 
         https://docs.asknews.app/en/reference#get-/v1/stories
 
@@ -111,6 +117,11 @@ class StoriesAPI(BaseAPI[APIClient]):
         :return: The stories response.
         :rtype: StoriesResponse
         """
+        warnings.warn(
+            "search_stories is deprecated, use storylines.search_storylines instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         response = self.client.request(
             method="GET",
             endpoint="/v1/stories",
@@ -154,7 +165,9 @@ class StoriesAPI(BaseAPI[APIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoryResponse:
         """
-        Get a single news story given the ID.
+        Deprecated: use `storylines.get_storyline`, which takes the same arguments.
+
+        Get one storyline through the deprecated `/v1/stories/{story_id}` route.
 
         https://docs.asknews.app/en/reference#get-/v1/stories/-story_id-
 
@@ -177,6 +190,11 @@ class StoriesAPI(BaseAPI[APIClient]):
         :return: The story response.
         :rtype: StoryResponse
         """
+        warnings.warn(
+            "get_story is deprecated, use storylines.get_storyline instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         response = self.client.request(
             method="GET",
             endpoint="/v1/stories/{story_id}",
@@ -198,6 +216,9 @@ class StoriesAPI(BaseAPI[APIClient]):
 class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
     """
     Stories API
+
+    Deprecated: use the Storylines API (`storylines`), which calls the `/v1/storylines`
+    routes. These methods keep calling the deprecated `/v1/stories` routes.
 
     https://docs.asknews.app/en/reference#tag--stories
     """
@@ -259,7 +280,9 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
-        Get the news stories.
+        Deprecated: use `storylines.search_storylines`, which takes the same arguments.
+
+        List and filter storylines through the deprecated `/v1/stories` route.
 
         https://docs.asknews.app/en/reference#get-/v1/stories
 
@@ -300,6 +323,11 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         :return: The stories response.
         :rtype: StoriesResponse
         """
+        warnings.warn(
+            "search_stories is deprecated, use storylines.search_storylines instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         response = await self.client.request(
             method="GET",
             endpoint="/v1/stories",
@@ -343,7 +371,9 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoryResponse:
         """
-        Get a single news story given the ID.
+        Deprecated: use `storylines.get_storyline`, which takes the same arguments.
+
+        Get one storyline through the deprecated `/v1/stories/{story_id}` route.
 
         https://docs.asknews.app/en/reference#get-/v1/stories/-story_id-
 
@@ -366,6 +396,11 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         :return: The story response.
         :rtype: StoryResponse
         """
+        warnings.warn(
+            "get_story is deprecated, use storylines.get_storyline instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         response = await self.client.request(
             method="GET",
             endpoint="/v1/stories/{story_id}",

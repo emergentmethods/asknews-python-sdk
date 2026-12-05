@@ -47,7 +47,7 @@ The API doesn't stop there, checkout the full set of recipes in the [Cookbook](c
 - /deepnews, a deep research agent that can explore the new knowledge graph, X, Reddit, Google, Wikipedia and more to build forecasts, reports, analytics, and anything else your system may need.
 - /websearch, search the web and get back an LLM distillation of all the relevant web pages
 - /wikipedia, high fidelity search on the Wikipedia corpus (open-sourced, https://huggingface.co/datasets/EmergentMethods/en_qdrant_wikipedia)
-- /stories, high level event tracking and state of the art article clustering
+- /storylines, multi-source coverage clustered into storylines and tracked over time, with coverage, sentiment and entity analytics for every update
 
 Find full docs at the [AskNews API documentation](https://docs.asknews.app).
 
