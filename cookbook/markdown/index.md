@@ -21,3 +21,4 @@ the matching file in `cookbook/recipes/`.
 - [Create an alert](15_create_an_alert.md): **Use this when** a question needs revisiting on a schedule: a recurring research report, or a notification when a described event happens.
 - [Connect to the AskNews MCP server](16_connect_to_the_mcp_server.md): **Use this when** an LLM should decide which AskNews searches to run: inside an assistant such as Claude, ChatGPT, or Cursor, or in an agent you build.
 - [Build an agent on the MCP server](17_build_an_agent_on_mcp.md): **Use this when** you want your own model, loop, and prompt to do the research on AskNews tools, instead of calling DeepNews.
+- [Follow storylines](18_follow_storylines.md): **Use this when** you want to know what the world is covering and follow it as it develops: what changed in each development, where sources disagree, and how coverage and sentiment move across outlets, countries and languages.

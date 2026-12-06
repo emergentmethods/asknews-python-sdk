@@ -14,7 +14,7 @@
 #   That costs 1 credit instead of 5.
 # - Set `hours_back` explicitly. The default is 24.
 # - Use `time_filter="pub_date"` when the *publication* time matters (e.g.
-#   "only stories published in the last 6 hours"). Use the default
+#   "only articles published in the last 6 hours"). Use the default
 #   `crawl_date` when polling for "new since my last call".
 # - Use `sort_by="pub_date"` to arrange the results newest first. It sorts
 #   the best matches by date rather than fetching the newest articles, so
