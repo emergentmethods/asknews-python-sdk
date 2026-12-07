@@ -1,6 +1,6 @@
 """Entity-linking and QID-lookup DTOs and request shapes."""
 import inspect
-from urllib.parse import parse_qs, quote, urlparse
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from pydantic import BaseModel, ValidationError
@@ -304,19 +304,13 @@ def test_qid_lookup_methods_exist(api, method):
 
 
 def test_qid_is_escaped_into_the_path():
-    safe = build_url(
-        base_url="https://api.asknews.dev",
-        endpoint="/v1/wiki/entity/{qid}",
-        params={"qid": quote("Q1/../admin", safe="")},
-    )
-    unsafe = build_url(
+    url = build_url(
         base_url="https://api.asknews.dev",
         endpoint="/v1/wiki/entity/{qid}",
         params={"qid": "Q1/../admin"},
     )
 
-    assert urlparse(safe).path == "/v1/wiki/entity/Q1%2F..%2Fadmin"
-    assert urlparse(unsafe).path == "/v1/wiki/entity/admin"
+    assert urlparse(url).path == "/v1/wiki/entity/Q1%2F..%2Fadmin"
 
 
 # --- WikidataMetadata shape tolerance -----------------------------------------
