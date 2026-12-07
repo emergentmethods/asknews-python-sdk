@@ -30,18 +30,20 @@
 #   the headline, `key_takeaways`, `contradictions` and two cited articles.
 #   `get_storyline` returns the updates in full, with `new_information`, the
 #   entities and the coverage shares.
-# - Set `limit` explicitly. The list returns at most 10 storylines per page,
-#   and a larger `limit` is reduced to 10 without an error.
+# - The list returns at most 10 storylines per page, 2 updates per
+#   storyline and 15 articles per update; `get_storyline` at most 10 updates
+#   and 25 articles per update. A larger value is reduced to the maximum
+#   without an error.
 # - Keep a storyline's `uuid` and the updates you have processed, and come
 #   back for the new ones (see the last section).
 # - Storylines need the Spelunker, Analyst or Enterprise plan. A list or
-#   search costs 10 credits, one storyline 1 credit. Responses are cached for
-#   60 seconds, so the same request within a minute returns the same
-#   storylines.
+#   search costs 10 credits, one storyline 1 credit. Responses may be cached
+#   for up to 60 seconds, so the same request within a minute can return the
+#   same storylines.
 #
 # `ask.stories.search_stories()` and `ask.stories.get_story()` call the
-# deprecated `/v1/stories` routes. They take the same arguments as the
-# `storylines` methods used here.
+# deprecated `/v1/stories` routes and raise a `DeprecationWarning`. In the
+# `storylines` methods, `continent` takes a list.
 
 # %%
 import os
@@ -63,10 +65,9 @@ ask = AskNewsSDK(
 # %%
 list_params = dict(
     categories=["Technology"],
-    continent="North America",
+    continent=["North America"],
     expand_updates=True,
     max_updates=1,
-    limit=10,
 )
 response = ask.storylines.search_storylines(**list_params)
 
@@ -80,13 +81,19 @@ for storyline in response.stories:
 # ## Page through the results
 #
 # Pass the response's `offset` back, with otherwise identical parameters, for
-# the next page. Without a query it is a cursor string; with a query it is a
-# number.
+# the next page. Stop when a page has no storylines or no `offset`, and cap
+# the number of pages.
 
 # %%
-if response.offset is not None:
-    next_page = ask.storylines.search_storylines(**list_params, offset=response.offset)
-    print([storyline.uuid for storyline in next_page.stories])
+offset = None
+for _ in range(5):
+    page = ask.storylines.search_storylines(**list_params, offset=offset)
+    if not page.stories:
+        break
+    print([storyline.uuid for storyline in page.stories])
+    if page.offset is None:
+        break
+    offset = page.offset
 
 # %% [markdown]
 # ## One storyline per region or category
@@ -111,9 +118,11 @@ for storyline in response.stories:
 #
 # With a `query`, storylines are ranked by how well they match it. `method`
 # is `"kw"` (the words of the query, the default), `"nl"` (its meaning) or
-# `"both"`. `obj_type=["story_update"]` matches every update instead of
-# each storyline's latest one, and returns each matching update inside its
-# storyline, with `requested_update_uuid` set to it.
+# `"both"`. `similarity_score_threshold` (default `0.75`) drops weaker
+# matches; lower it when a query finds nothing. `obj_type=["story_update"]`
+# matches every update instead of each storyline's latest one, and returns
+# each matching update inside its storyline, with `requested_update_uuid` set
+# to it.
 
 # %%
 response = ask.storylines.search_storylines(
@@ -121,19 +130,21 @@ response = ask.storylines.search_storylines(
     method="kw",
     expand_updates=True,
     max_updates=1,
-    limit=10,
 )
+if not response.stories:
+    print("No storyline matches. Broaden the query, or lower similarity_score_threshold.")
 for storyline in response.stories:
     print(storyline.uuid, storyline.updates[0].headline)
 
 # %% [markdown]
 # ## Read one storyline in full
 #
-# `get_storyline` takes the storyline's `uuid`, an update's UUID, or an
-# update's `url_safe_title`, and returns the latest updates in full, newest
-# first. It returns at most 10 updates and 25 articles per update.
+# `get_storyline` takes the storyline's `uuid` and returns its latest updates
+# in full, newest first.
 
 # %%
+if not response.stories:
+    raise SystemExit("No storyline to read: the search above found none.")
 storyline_id = response.stories[0].uuid
 
 storyline = ask.storylines.get_storyline(
@@ -150,23 +161,42 @@ print("Source countries:", latest.countries_pct)
 print("Languages:", latest.languages_pct)
 
 # %% [markdown]
+# ## Read the updates around one update
+#
+# Given an update's UUID or `url_safe_title` instead, `get_storyline`
+# returns `max_updates` consecutive updates around that update, newest
+# first, not the latest ones. Find the update you asked for by matching its
+# UUID against `requested_update_uuid`.
+
+# %%
+older_update = storyline.updates[-1]
+
+window = ask.storylines.get_storyline(story_id=older_update.url_safe_title, max_updates=3)
+requested = next(u for u in window.updates if str(u.uuid) == window.requested_update_uuid)
+print(requested.headline)
+print("Updates in the window:", [u.headline for u in window.updates])
+
+# %% [markdown]
 # ## Coverage and sentiment over time
 #
 # The storyline carries one entry per update in each series, oldest first:
-# `sentiment_timestamps` (when the update was made), `n_articles` (its
-# article count), `sentiment`, and `rolling_sentiment` (the sum of
-# `sentiment` over a window of recent updates). They cover every update,
-# not only the ones the request returned, so you can see whether a storyline
-# is gaining or losing coverage and whether its tone is shifting.
+# `n_articles` (each update's article count), `sentiment`,
+# `sentiment_timestamps` (when each update was made), and
+# `rolling_sentiment` (the sum of `sentiment` over a window of recent
+# updates). They cover every update, not only the ones the request returned,
+# so you can see whether a storyline is gaining or losing coverage and
+# whether its tone is shifting. `sentiment_timestamps` and
+# `rolling_sentiment` can be empty.
 
 # %%
-for ts, n_articles, sentiment, rolling in zip(
-    storyline.sentiment_timestamps,
-    storyline.n_articles,
-    storyline.sentiment,
-    storyline.rolling_sentiment,
-):
-    print(ts, n_articles, sentiment, rolling)
+timestamps = storyline.sentiment_timestamps or [None] * len(storyline.sentiment)
+for ts, n_articles, sentiment in zip(timestamps, storyline.n_articles, storyline.sentiment):
+    print(ts, n_articles, sentiment)
+
+if storyline.rolling_sentiment:
+    print("Rolling sentiment:", storyline.rolling_sentiment)
+else:
+    print("No rolling sentiment for this storyline.")
 
 # %% [markdown]
 # ## Read only what changed
