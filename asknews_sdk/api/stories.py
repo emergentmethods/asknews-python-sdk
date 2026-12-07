@@ -74,7 +74,7 @@ class StoriesAPI(BaseAPI[APIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
-        Deprecated: use `storylines.search_storylines`, which takes the same arguments.
+        Deprecated: use `storylines.search_storylines`, where `continent` takes a list.
 
         List and filter storylines through the deprecated `/v1/stories` route.
 
@@ -280,7 +280,7 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
-        Deprecated: use `storylines.search_storylines`, which takes the same arguments.
+        Deprecated: use `storylines.search_storylines`, where `continent` takes a list.
 
         List and filter storylines through the deprecated `/v1/stories` route.
 

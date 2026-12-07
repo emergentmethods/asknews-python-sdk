@@ -47,23 +47,26 @@ class StorylinesAPI(BaseAPI[APIClient]):
         ] = None,
         sort_type: Optional[Literal["asc", "desc"]] = None,
         continent: Optional[
-            Literal[
-                "Africa",
-                "Asia",
-                "Europe",
-                "Middle East",
-                "North America",
-                "South America",
-                "Oceania",
+            List[
+                Literal[
+                    "Africa",
+                    "Asia",
+                    "Europe",
+                    "Middle East",
+                    "North America",
+                    "South America",
+                    "Oceania",
+                ]
             ]
         ] = None,
         offset: Optional[Union[int, str]] = None,
-        limit: int = 50,
+        limit: int = 10,
         expand_updates: bool = False,
-        max_updates: int = 11,
+        max_updates: int = 2,
         max_articles: int = 5,
         reddit: int = 0,
         method: Literal["nl", "kw", "both"] = "kw",
+        similarity_score_threshold: float = 0.75,
         obj_type: Optional[List[Literal["story", "story_update"]]] = None,
         provocative: Literal["unknown", "low", "medium", "high", "all"] = "all",
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -76,45 +79,52 @@ class StorylinesAPI(BaseAPI[APIClient]):
         """
         List and filter storylines.
 
-        Without a `query`, lists the storylines the world is covering, filtered by
-        category, continent and time. With a `query`, searches storylines, or their
+        Without a `query`, lists the storylines with updates in the time window, filtered
+        by category, continent and time. With a `query`, searches storylines, or their
         updates with `obj_type=["story_update"]`. Each update cites the articles it was
         built from, but this is not an article search: use `news.search_news` for that.
 
+        A value above a parameter's maximum is reduced to the maximum.
+
         https://docs.asknews.app/en/reference#get-/v1/storylines
 
-        :param query: The query. A keyword query with `method="kw"`, a natural
-            language query with `method="nl"`.
+        :param query: The query. Ranked on its words with `method="kw"`, on its meaning
+            with `method="nl"`.
         :type query: Optional[str]
         :param categories: The categories to filter on.
         :type categories: Optional[List[str]]
         :param uuids: The storyline UUIDs to retrieve.
         :type uuids: Optional[List[UUID]]
-        :param start_timestamp: The start timestamp.
+        :param start_timestamp: The start of the time window, in Unix seconds.
         :type start_timestamp: Optional[int]
-        :param end_timestamp: The end timestamp.
+        :param end_timestamp: The end of the time window, in Unix seconds.
         :type end_timestamp: Optional[int]
-        :param sort_by: What to sort by.
+        :param sort_by: What to sort the page by.
         :type sort_by: Optional[str]
         :param sort_type: Ascending or descending order.
         :type sort_type: Optional[str]
-        :param continent: The continent to filter on.
-        :type continent: Optional[str]
-        :param offset: The offset.
+        :param continent: The continents to filter on.
+        :type continent: Optional[List[str]]
+        :param offset: The previous response's `offset`, for the next page. Stop when a
+            page has no storylines or no `offset`.
         :type offset: Optional[Union[int, str]]
-        :param limit: The limit.
+        :param limit: Storylines per page, at most 10.
         :type limit: int
-        :param expand_updates: Whether to expand updates.
+        :param expand_updates: Whether to include the updates.
         :type expand_updates: bool
-        :param max_updates: The max updates per storyline.
+        :param max_updates: Updates per storyline, at most 2. With 1, the latest update
+            comes in short form.
         :type max_updates: int
-        :param max_articles: The max articles per update.
+        :param max_articles: Articles per update, at most 15.
         :type max_articles: int
         :param reddit: Amount of Reddit threads to include per update.
         :type reddit: int
         :param method: The search method: "kw" (keyword), "nl" (natural language) or
             "both".
         :type method: str
+        :param similarity_score_threshold: The minimum match score for a storyline to be
+            returned with a query.
+        :type similarity_score_threshold: float
         :param obj_type: The object types to return: "story", "story_update" or both.
             Defaults to ["story"].
         :type obj_type: Optional[List[str]]
@@ -122,7 +132,9 @@ class StorylinesAPI(BaseAPI[APIClient]):
         :type provocative: str
         :param citation_method: The citation method.
         :type citation_method: str
-        :param strategy: The search strategy.
+        :param strategy: The search strategy. The top-stories strategies return the most
+            widely covered storyline per category group or region, ignore `categories`
+            and `continent`, and cannot be combined with a `query`.
         :type strategy: str
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -139,6 +151,7 @@ class StorylinesAPI(BaseAPI[APIClient]):
                 "end_timestamp": end_timestamp,
                 "offset": offset,
                 "method": method,
+                "similarity_score_threshold": similarity_score_threshold,
                 "sort_by": sort_by,
                 "sort_type": sort_type,
                 "continent": continent,
@@ -163,7 +176,7 @@ class StorylinesAPI(BaseAPI[APIClient]):
         self,
         story_id: Union[UUID, str],
         expand_updates: bool = True,
-        max_updates: int = 11,
+        max_updates: int = 5,
         max_articles: int = 5,
         reddit: int = 0,
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -174,21 +187,29 @@ class StorylinesAPI(BaseAPI[APIClient]):
         """
         Get one storyline with its updates and their analytics.
 
+        With the storyline's UUID, returns its latest updates, newest first. With an
+        update's UUID or URL-safe title, returns `max_updates` consecutive updates around
+        that update, newest first, and sets `requested_update_uuid` to it.
+
+        A value above a parameter's maximum is reduced to the maximum.
+
         https://docs.asknews.app/en/reference#get-/v1/storylines/-story_id-
 
-        :param story_id: The storyline UUID, an update UUID, or the URL-safe title.
+        :param story_id: The storyline UUID, an update UUID, or an update's URL-safe
+            title.
         :type story_id: Union[UUID, str]
-        :param expand_updates: Whether to expand updates.
+        :param expand_updates: Whether to include the updates.
         :type expand_updates: bool
-        :param max_updates: The max updates in the storyline.
+        :param max_updates: The number of updates to include, at most 10.
         :type max_updates: int
-        :param max_articles: The max articles per update.
+        :param max_articles: Articles per update, at most 25.
         :type max_articles: int
-        :param reddit: Amount of Reddit threads to include per update.
+        :param reddit: Amount of Reddit threads to include per update, at most 5.
         :type reddit: int
         :param citation_method: The citation method.
         :type citation_method: Literal["brackets", "urls", "none"]
-        :param condense_auxillary_updates: Whether to condense auxiliary updates.
+        :param condense_auxillary_updates: With an update's UUID or title, return only that
+            update in full and the others in short form.
         :type condense_auxillary_updates: bool
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -254,23 +275,26 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         ] = None,
         sort_type: Optional[Literal["asc", "desc"]] = None,
         continent: Optional[
-            Literal[
-                "Africa",
-                "Asia",
-                "Europe",
-                "Middle East",
-                "North America",
-                "South America",
-                "Oceania",
+            List[
+                Literal[
+                    "Africa",
+                    "Asia",
+                    "Europe",
+                    "Middle East",
+                    "North America",
+                    "South America",
+                    "Oceania",
+                ]
             ]
         ] = None,
         offset: Optional[Union[int, str]] = None,
-        limit: int = 50,
+        limit: int = 10,
         expand_updates: bool = False,
-        max_updates: int = 11,
+        max_updates: int = 2,
         max_articles: int = 5,
         reddit: int = 0,
         method: Literal["nl", "kw", "both"] = "kw",
+        similarity_score_threshold: float = 0.75,
         obj_type: Optional[List[Literal["story", "story_update"]]] = None,
         provocative: Literal["unknown", "low", "medium", "high", "all"] = "all",
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -283,45 +307,52 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         """
         List and filter storylines.
 
-        Without a `query`, lists the storylines the world is covering, filtered by
-        category, continent and time. With a `query`, searches storylines, or their
+        Without a `query`, lists the storylines with updates in the time window, filtered
+        by category, continent and time. With a `query`, searches storylines, or their
         updates with `obj_type=["story_update"]`. Each update cites the articles it was
         built from, but this is not an article search: use `news.search_news` for that.
 
+        A value above a parameter's maximum is reduced to the maximum.
+
         https://docs.asknews.app/en/reference#get-/v1/storylines
 
-        :param query: The query. A keyword query with `method="kw"`, a natural
-            language query with `method="nl"`.
+        :param query: The query. Ranked on its words with `method="kw"`, on its meaning
+            with `method="nl"`.
         :type query: Optional[str]
         :param categories: The categories to filter on.
         :type categories: Optional[List[str]]
         :param uuids: The storyline UUIDs to retrieve.
         :type uuids: Optional[List[UUID]]
-        :param start_timestamp: The start timestamp.
+        :param start_timestamp: The start of the time window, in Unix seconds.
         :type start_timestamp: Optional[int]
-        :param end_timestamp: The end timestamp.
+        :param end_timestamp: The end of the time window, in Unix seconds.
         :type end_timestamp: Optional[int]
-        :param sort_by: What to sort by.
+        :param sort_by: What to sort the page by.
         :type sort_by: Optional[str]
         :param sort_type: Ascending or descending order.
         :type sort_type: Optional[str]
-        :param continent: The continent to filter on.
-        :type continent: Optional[str]
-        :param offset: The offset.
+        :param continent: The continents to filter on.
+        :type continent: Optional[List[str]]
+        :param offset: The previous response's `offset`, for the next page. Stop when a
+            page has no storylines or no `offset`.
         :type offset: Optional[Union[int, str]]
-        :param limit: The limit.
+        :param limit: Storylines per page, at most 10.
         :type limit: int
-        :param expand_updates: Whether to expand updates.
+        :param expand_updates: Whether to include the updates.
         :type expand_updates: bool
-        :param max_updates: The max updates per storyline.
+        :param max_updates: Updates per storyline, at most 2. With 1, the latest update
+            comes in short form.
         :type max_updates: int
-        :param max_articles: The max articles per update.
+        :param max_articles: Articles per update, at most 15.
         :type max_articles: int
         :param reddit: Amount of Reddit threads to include per update.
         :type reddit: int
         :param method: The search method: "kw" (keyword), "nl" (natural language) or
             "both".
         :type method: str
+        :param similarity_score_threshold: The minimum match score for a storyline to be
+            returned with a query.
+        :type similarity_score_threshold: float
         :param obj_type: The object types to return: "story", "story_update" or both.
             Defaults to ["story"].
         :type obj_type: Optional[List[str]]
@@ -329,7 +360,9 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         :type provocative: str
         :param citation_method: The citation method.
         :type citation_method: str
-        :param strategy: The search strategy.
+        :param strategy: The search strategy. The top-stories strategies return the most
+            widely covered storyline per category group or region, ignore `categories`
+            and `continent`, and cannot be combined with a `query`.
         :type strategy: str
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -346,6 +379,7 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
                 "end_timestamp": end_timestamp,
                 "offset": offset,
                 "method": method,
+                "similarity_score_threshold": similarity_score_threshold,
                 "sort_by": sort_by,
                 "sort_type": sort_type,
                 "continent": continent,
@@ -370,7 +404,7 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         self,
         story_id: Union[UUID, str],
         expand_updates: bool = True,
-        max_updates: int = 11,
+        max_updates: int = 5,
         max_articles: int = 5,
         reddit: int = 0,
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -381,21 +415,29 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         """
         Get one storyline with its updates and their analytics.
 
+        With the storyline's UUID, returns its latest updates, newest first. With an
+        update's UUID or URL-safe title, returns `max_updates` consecutive updates around
+        that update, newest first, and sets `requested_update_uuid` to it.
+
+        A value above a parameter's maximum is reduced to the maximum.
+
         https://docs.asknews.app/en/reference#get-/v1/storylines/-story_id-
 
-        :param story_id: The storyline UUID, an update UUID, or the URL-safe title.
+        :param story_id: The storyline UUID, an update UUID, or an update's URL-safe
+            title.
         :type story_id: Union[UUID, str]
-        :param expand_updates: Whether to expand updates.
+        :param expand_updates: Whether to include the updates.
         :type expand_updates: bool
-        :param max_updates: The max updates in the storyline.
+        :param max_updates: The number of updates to include, at most 10.
         :type max_updates: int
-        :param max_articles: The max articles per update.
+        :param max_articles: Articles per update, at most 25.
         :type max_articles: int
-        :param reddit: Amount of Reddit threads to include per update.
+        :param reddit: Amount of Reddit threads to include per update, at most 5.
         :type reddit: int
         :param citation_method: The citation method.
         :type citation_method: Literal["brackets", "urls", "none"]
-        :param condense_auxillary_updates: Whether to condense auxiliary updates.
+        :param condense_auxillary_updates: With an update's UUID or title, return only that
+            update in full and the others in short form.
         :type condense_auxillary_updates: bool
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]

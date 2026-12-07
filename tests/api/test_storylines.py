@@ -56,7 +56,7 @@ def test_sync_storylines_api_get_storyline(
     assert mocked_route.calls.last.request.headers["custom-header"] == "custom-value"
     assert parse_qs(mocked_route.calls.last.request.url.query.decode()) == {
         "expand_updates": ["True"],
-        "max_updates": ["11"],
+        "max_updates": ["5"],
         "max_articles": ["5"],
         "reddit": ["0"],
         "citation_method": ["brackets"],
@@ -93,7 +93,7 @@ async def test_async_storylines_api_get_storyline(
     assert mocked_route.calls.last.request.headers["custom-header"] == "custom-value"
     assert parse_qs(mocked_route.calls.last.request.url.query.decode()) == {
         "expand_updates": ["True"],
-        "max_updates": ["11"],
+        "max_updates": ["5"],
         "max_articles": ["5"],
         "reddit": ["0"],
         "citation_method": ["brackets"],
@@ -130,12 +130,13 @@ def test_sync_storylines_api_search_storylines(
     assert mocked_route.calls.last.request.headers["custom-header"] == "custom-value"
     assert parse_qs(mocked_route.calls.last.request.url.query.decode()) == {
         "query": [query],
-        "limit": ["50"],
+        "limit": ["10"],
         "expand_updates": ["False"],
-        "max_updates": ["11"],
+        "max_updates": ["2"],
         "max_articles": ["5"],
         "reddit": ["0"],
         "method": ["kw"],
+        "similarity_score_threshold": ["0.75"],
         "provocative": ["all"],
         "obj_type": ["story"],
         "citation_method": ["brackets"],
@@ -172,12 +173,13 @@ async def test_async_storylines_api_search_storylines(
     assert mocked_route.calls.last.request.headers["custom-header"] == "custom-value"
     assert parse_qs(mocked_route.calls.last.request.url.query.decode()) == {
         "query": [query],
-        "limit": ["50"],
+        "limit": ["10"],
         "expand_updates": ["False"],
-        "max_updates": ["11"],
+        "max_updates": ["2"],
         "max_articles": ["5"],
         "reddit": ["0"],
         "method": ["kw"],
+        "similarity_score_threshold": ["0.75"],
         "provocative": ["all"],
         "obj_type": ["story"],
         "citation_method": ["brackets"],
@@ -185,3 +187,39 @@ async def test_async_storylines_api_search_storylines(
     }
     assert mocked_route.calls.last.response.status_code == 200
 
+
+
+def test_sync_storylines_api_search_storylines_sends_each_continent(
+    sync_storylines_api: StorylinesAPI, response_mock: MockRouter
+):
+    mocked_route = response_mock.get("/v1/storylines").respond(
+        content=MockStoriesResponse.build().model_dump_json()
+    )
+
+    sync_storylines_api.search_storylines(
+        continent=["Europe", "Middle East"], similarity_score_threshold=0.5
+    )
+
+    sent = parse_qs(mocked_route.calls.last.request.url.query.decode())
+    assert sent["continent"] == ["Europe", "Middle East"]
+    assert sent["similarity_score_threshold"] == ["0.5"]
+
+
+@pytest.mark.parametrize(
+    "story_id,path",
+    [
+        ("../news/search", "/v1/storylines/..%2Fnews%2Fsearch"),
+        ("..", "/v1/storylines/%2E%2E"),
+        ("a-url-safe-title", "/v1/storylines/a-url-safe-title"),
+    ],
+)
+def test_sync_storylines_api_get_storyline_keeps_story_id_in_one_segment(
+    sync_storylines_api: StorylinesAPI, response_mock: MockRouter, story_id: str, path: str
+):
+    mocked_route = response_mock.get(url__regex=r"/v1/.*").respond(
+        content=MockStoryResponse.build().model_dump_json()
+    )
+
+    sync_storylines_api.get_storyline(story_id)
+
+    assert mocked_route.calls.last.request.url.raw_path.split(b"?")[0] == path.encode()
