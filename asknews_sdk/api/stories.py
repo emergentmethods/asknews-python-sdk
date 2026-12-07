@@ -165,7 +165,7 @@ class StoriesAPI(BaseAPI[APIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoryResponse:
         """
-        Deprecated: use `storylines.get_storyline`, which takes the same arguments.
+        Deprecated: use `storylines.get_storyline`.
 
         Get one storyline through the deprecated `/v1/stories/{story_id}` route.
 
@@ -371,7 +371,7 @@ class AsyncStoriesAPI(BaseAPI[AsyncAPIClient]):
         http_headers: Optional[Dict] = None,
     ) -> StoryResponse:
         """
-        Deprecated: use `storylines.get_storyline`, which takes the same arguments.
+        Deprecated: use `storylines.get_storyline`.
 
         Get one storyline through the deprecated `/v1/stories/{story_id}` route.
 

@@ -66,7 +66,6 @@ class StorylinesAPI(BaseAPI[APIClient]):
         max_articles: int = 5,
         reddit: int = 0,
         method: Literal["nl", "kw", "both"] = "kw",
-        similarity_score_threshold: float = 0.75,
         obj_type: Optional[List[Literal["story", "story_update"]]] = None,
         provocative: Literal["unknown", "low", "medium", "high", "all"] = "all",
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -74,6 +73,7 @@ class StorylinesAPI(BaseAPI[APIClient]):
             "default", "topstories", "topstories_continents", "topstories_categories"
         ] = "default",
         *,
+        similarity_score_threshold: float = 0.75,
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
@@ -106,7 +106,8 @@ class StorylinesAPI(BaseAPI[APIClient]):
         :param continent: The continents to filter on.
         :type continent: Optional[List[str]]
         :param offset: The previous response's `offset`, for the next page. Stop when a
-            page has no storylines or no `offset`.
+            page has no storylines or no `offset`. With `method="nl"`, request one page
+            only: the offset is not applied.
         :type offset: Optional[Union[int, str]]
         :param limit: Storylines per page, at most 10.
         :type limit: int
@@ -133,8 +134,9 @@ class StorylinesAPI(BaseAPI[APIClient]):
         :param citation_method: The citation method.
         :type citation_method: str
         :param strategy: The search strategy. The top-stories strategies return the most
-            widely covered storyline per category group or region, ignore `categories`
-            and `continent`, and cannot be combined with a `query`.
+            widely covered storyline per category group or region, and ignore
+            `categories` and `continent`. With a `query`, "topstories" is refused and the
+            other two are ignored.
         :type strategy: str
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -208,8 +210,9 @@ class StorylinesAPI(BaseAPI[APIClient]):
         :type reddit: int
         :param citation_method: The citation method.
         :type citation_method: Literal["brackets", "urls", "none"]
-        :param condense_auxillary_updates: With an update's UUID or title, return only that
-            update in full and the others in short form.
+        :param condense_auxillary_updates: Return only the requested update in full, and
+            the others in short form. With the storyline's UUID, the requested update is
+            the latest one.
         :type condense_auxillary_updates: bool
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -294,7 +297,6 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         max_articles: int = 5,
         reddit: int = 0,
         method: Literal["nl", "kw", "both"] = "kw",
-        similarity_score_threshold: float = 0.75,
         obj_type: Optional[List[Literal["story", "story_update"]]] = None,
         provocative: Literal["unknown", "low", "medium", "high", "all"] = "all",
         citation_method: Literal["brackets", "urls", "none"] = "brackets",
@@ -302,6 +304,7 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
             "default", "topstories", "topstories_continents", "topstories_categories"
         ] = "default",
         *,
+        similarity_score_threshold: float = 0.75,
         http_headers: Optional[Dict] = None,
     ) -> StoriesResponse:
         """
@@ -334,7 +337,8 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         :param continent: The continents to filter on.
         :type continent: Optional[List[str]]
         :param offset: The previous response's `offset`, for the next page. Stop when a
-            page has no storylines or no `offset`.
+            page has no storylines or no `offset`. With `method="nl"`, request one page
+            only: the offset is not applied.
         :type offset: Optional[Union[int, str]]
         :param limit: Storylines per page, at most 10.
         :type limit: int
@@ -361,8 +365,9 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         :param citation_method: The citation method.
         :type citation_method: str
         :param strategy: The search strategy. The top-stories strategies return the most
-            widely covered storyline per category group or region, ignore `categories`
-            and `continent`, and cannot be combined with a `query`.
+            widely covered storyline per category group or region, and ignore
+            `categories` and `continent`. With a `query`, "topstories" is refused and the
+            other two are ignored.
         :type strategy: str
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
@@ -436,8 +441,9 @@ class AsyncStorylinesAPI(BaseAPI[AsyncAPIClient]):
         :type reddit: int
         :param citation_method: The citation method.
         :type citation_method: Literal["brackets", "urls", "none"]
-        :param condense_auxillary_updates: With an update's UUID or title, return only that
-            update in full and the others in short form.
+        :param condense_auxillary_updates: Return only the requested update in full, and
+            the others in short form. With the storyline's UUID, the requested update is
+            the latest one.
         :type condense_auxillary_updates: bool
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]

@@ -1,3 +1,4 @@
+import inspect
 from urllib.parse import parse_qs
 from uuid import uuid4
 
@@ -223,3 +224,10 @@ def test_sync_storylines_api_get_storyline_keeps_story_id_in_one_segment(
     sync_storylines_api.get_storyline(story_id)
 
     assert mocked_route.calls.last.request.url.raw_path.split(b"?")[0] == path.encode()
+
+
+@pytest.mark.parametrize("api", [StorylinesAPI, AsyncStorylinesAPI])
+def test_similarity_score_threshold_is_keyword_only(api):
+    parameter = inspect.signature(api.search_storylines).parameters["similarity_score_threshold"]
+
+    assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
