@@ -12,12 +12,14 @@ from asknews_sdk.api import (
     AsyncDistributionAPI,
     AsyncNewsAPI,
     AsyncStoriesAPI,
+    AsyncStorylinesAPI,
     AsyncWikiAPI,
     ByokAPI,
     ChatAPI,
     DistributionAPI,
     NewsAPI,
     StoriesAPI,
+    StorylinesAPI,
     WikiAPI,
 )
 from asknews_sdk.client import APIClient, AsyncAPIClient
@@ -44,14 +46,14 @@ class AskNewsSDK:
 
     ```python
     >>> with AskNewsSDK(api_key=...) as sdk:
-    >>>    stories_response = sdk.stories.get_stories(...)
+    >>>    storylines_response = sdk.storylines.search_storylines(...)
     ```
 
     Or
 
     ```python
     >>> with AskNewsSDK(client_id=..., client_secret=...) as sdk:
-    >>>    stories_response = sdk.stories.get_stories(...)
+    >>>    storylines_response = sdk.storylines.search_storylines(...)
     ```
 
     :param client_id: The client ID for the AskNews API credentials.
@@ -119,6 +121,7 @@ class AskNewsSDK:
 
         self.analytics = AnalyticsAPI(self.client)
         self.stories = StoriesAPI(self.client)
+        self.storylines = StorylinesAPI(self.client)
         self.news = NewsAPI(self.client)
         self.chat = ChatAPI(self.client)
         self.wiki = WikiAPI(self.client)
@@ -155,15 +158,15 @@ class AsyncAskNewsSDK:
     Usage:
 
     ```python
-    >>> async with AskNewsSDK(api_key=...) as sdk:
-    >>>    stories_response = await sdk.stories.get_stories(...)
+    >>> async with AsyncAskNewsSDK(api_key=...) as sdk:
+    >>>    storylines_response = await sdk.storylines.search_storylines(...)
     ```
 
     Or
 
     ```python
-    >>> async with AskNewsSDK(client_id=..., client_secret=...) as sdk:
-    >>>    stories_response = await sdk.stories.get_stories(...)
+    >>> async with AsyncAskNewsSDK(client_id=..., client_secret=...) as sdk:
+    >>>    storylines_response = await sdk.storylines.search_storylines(...)
     ```
 
     :param client_id: The client ID for the AskNews API credentials.
@@ -231,6 +234,7 @@ class AsyncAskNewsSDK:
 
         self.analytics = AsyncAnalyticsAPI(self.client)
         self.stories = AsyncStoriesAPI(self.client)
+        self.storylines = AsyncStorylinesAPI(self.client)
         self.news = AsyncNewsAPI(self.client)
         self.chat = AsyncChatAPI(self.client)
         self.wiki = AsyncWikiAPI(self.client)

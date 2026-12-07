@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 from typing import Any, AsyncIterator, Iterator, List, Optional, Tuple, TypeGuard, TypeVar
-from urllib.parse import urlencode, urljoin
+from urllib.parse import quote, urlencode, urljoin
 
 import orjson
 
@@ -23,13 +23,21 @@ def build_accept_header(accepted_types: List[Tuple[str, float]]) -> str:
     return ", ".join(accept_strings)
 
 
+def quote_path_segment(value: Any) -> str:
+    segment = quote(str(value), safe="")
+    # quote() leaves "." and ".." as they are, and urljoin would resolve them.
+    if segment in (".", ".."):
+        segment = segment.replace(".", "%2E")
+    return segment
+
+
 def build_url(
     base_url: str,
     endpoint: str,
     query: Optional[dict] = None,
     params: Optional[dict] = None,
 ) -> str:
-    params = {k: str(v) for k, v in (params or {}).items()}
+    params = {k: quote_path_segment(v) for k, v in (params or {}).items()}
     path = endpoint.format(**params)
     url = urljoin(base_url, path)
 

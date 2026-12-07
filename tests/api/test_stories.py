@@ -36,12 +36,13 @@ def test_sync_stories_api_get_story(sync_stories_api: StoriesAPI, response_mock:
         content=mock_response.model_dump_json()
     )
 
-    response = sync_stories_api.get_story(
-        story_id,
-        http_headers={
-            "custom-header": "custom-value",
-        }
-    )
+    with pytest.warns(DeprecationWarning, match="get_story is deprecated"):
+        response = sync_stories_api.get_story(
+            story_id,
+            http_headers={
+                "custom-header": "custom-value",
+            }
+        )
 
     assert isinstance(response, StoryResponse)
     assert response.__content_type__ == mock_response.__content_type__
@@ -73,12 +74,13 @@ async def test_async_stories_api_get_story(
         content=mock_response.model_dump_json()
     )
 
-    response = await async_stories_api.get_story(
-        story_id,
-        http_headers={
-            "custom-header": "custom-value",
-        }
-    )
+    with pytest.warns(DeprecationWarning, match="get_story is deprecated"):
+        response = await async_stories_api.get_story(
+            story_id,
+            http_headers={
+                "custom-header": "custom-value",
+            }
+        )
 
     assert isinstance(response, StoryResponse)
     assert response.__content_type__ == mock_response.__content_type__
@@ -106,12 +108,13 @@ def test_sync_stories_api_search_stories(sync_stories_api: StoriesAPI, response_
 
     mocked_route = response_mock.get("/v1/stories").respond(content=mock_response.model_dump_json())
 
-    response = sync_stories_api.search_stories(
-        query,
-        http_headers={
-            "custom-header": "custom-value",
-        }
-    )
+    with pytest.warns(DeprecationWarning, match="search_stories is deprecated"):
+        response = sync_stories_api.search_stories(
+            query,
+            http_headers={
+                "custom-header": "custom-value",
+            }
+        )
 
     assert isinstance(response, StoriesResponse)
     assert response.__content_type__ == mock_response.__content_type__
@@ -146,12 +149,13 @@ async def test_async_stories_api_search_stories(
 
     mocked_route = response_mock.get("/v1/stories").respond(content=mock_response.model_dump_json())
 
-    response = await async_stories_api.search_stories(
-        query,
-        http_headers={
-            "custom-header": "custom-value",
-        }
-    )
+    with pytest.warns(DeprecationWarning, match="search_stories is deprecated"):
+        response = await async_stories_api.search_stories(
+            query,
+            http_headers={
+                "custom-header": "custom-value",
+            }
+        )
 
     assert isinstance(response, StoriesResponse)
     assert response.__content_type__ == mock_response.__content_type__

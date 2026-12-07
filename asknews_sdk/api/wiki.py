@@ -1,5 +1,4 @@
 from typing import Dict, List, Optional
-from urllib.parse import quote
 
 from asknews_sdk.api.base import BaseAPI
 from asknews_sdk.dto.wiki import (
@@ -296,8 +295,7 @@ class WikiAPI(BaseAPI):
         response = self.client.request(
             method="GET",
             endpoint="/v1/wiki/entity/{qid}",
-            # A raw "/" would be normalized into a different endpoint.
-            params={"qid": quote(qid, safe="")},
+            params={"qid": qid},
             headers=http_headers,
             accept=[(WikiEntityResponse.__content_type__, 1.0)],
         )
@@ -615,8 +613,7 @@ class AsyncWikiAPI(BaseAPI):
         response = await self.client.request(
             method="GET",
             endpoint="/v1/wiki/entity/{qid}",
-            # A raw "/" would be normalized into a different endpoint.
-            params={"qid": quote(qid, safe="")},
+            params={"qid": qid},
             headers=http_headers,
             accept=[(WikiEntityResponse.__content_type__, 1.0)],
         )
