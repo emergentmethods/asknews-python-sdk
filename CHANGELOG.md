@@ -1,3 +1,16 @@
+## 0.17.0 (2026-12-07)
+
+### Feat
+
+- Add storylines methods for the /v1/storylines routes and deprecate the stories ones
+
+### Fix
+
+- Make similarity_score_threshold keyword-only and correct the storylines docstrings
+- Lower the storylines defaults and accept a list of continents and a similarity threshold
+- Use AsyncAskNewsSDK in the async usage examples
+- Percent-encode path parameters so an ID cannot reach another endpoint
+
 ## 0.16.3 (2026-12-04)
 
 ### Fix
