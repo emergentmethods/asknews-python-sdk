@@ -158,14 +158,14 @@ class AsyncAskNewsSDK:
     Usage:
 
     ```python
-    >>> async with AskNewsSDK(api_key=...) as sdk:
+    >>> async with AsyncAskNewsSDK(api_key=...) as sdk:
     >>>    storylines_response = await sdk.storylines.search_storylines(...)
     ```
 
     Or
 
     ```python
-    >>> async with AskNewsSDK(client_id=..., client_secret=...) as sdk:
+    >>> async with AsyncAskNewsSDK(client_id=..., client_secret=...) as sdk:
     >>>    storylines_response = await sdk.storylines.search_storylines(...)
     ```
 
