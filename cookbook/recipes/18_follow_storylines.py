@@ -27,7 +27,8 @@
 #   `updates` comes back empty.
 # - Scan with the list, read with `get_storyline`. On the list,
 #   `max_updates=1` returns each storyline's latest update in short form:
-#   the headline, `key_takeaways`, `contradictions` and two cited articles.
+#   the headline, `key_takeaways`, `contradictions` and up to two cited
+#   articles.
 #   `get_storyline` returns the updates in full, with `new_information`, the
 #   entities and the coverage shares.
 # - The list returns at most 10 storylines per page, 2 updates per
@@ -82,18 +83,16 @@ for storyline in response.stories:
 #
 # Pass the response's `offset` back, with otherwise identical parameters, for
 # the next page. Stop when a page has no storylines or no `offset`, and cap
-# the number of pages.
+# the number of pages. With `method="nl"`, request one page only: the offset
+# is not applied.
 
 # %%
-offset = None
-for _ in range(5):
-    page = ask.storylines.search_storylines(**list_params, offset=offset)
-    if not page.stories:
+page = response
+for _ in range(4):
+    if not page.stories or page.offset is None:
         break
+    page = ask.storylines.search_storylines(**list_params, offset=page.offset)
     print([storyline.uuid for storyline in page.stories])
-    if page.offset is None:
-        break
-    offset = page.offset
 
 # %% [markdown]
 # ## One storyline per region or category
@@ -101,8 +100,8 @@ for _ in range(5):
 # `strategy` picks the most widely covered storyline in each group, measured
 # by the number of distinct outlets. `"topstories_categories"` returns one
 # per category group, `"topstories_continents"` one per region. These
-# strategies ignore `categories` and `continent`, return a single page, and
-# cannot be combined with a `query`.
+# strategies ignore `categories` and `continent` and return a single page.
+# With a `query`, `"topstories"` is refused and the other two are ignored.
 
 # %%
 response = ask.storylines.search_storylines(
