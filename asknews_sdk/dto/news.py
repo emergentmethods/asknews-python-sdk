@@ -13,12 +13,23 @@ class SearchResponseDictItem(Article):
     as_string_key: Annotated[str, Field(title="As String Key")]
 
 
+class NewsSearchResultItem(SearchResponseDictItem):
+    """
+    One result of a news search.
+
+    `paywalled` says whether the source is on the list of sources people normally pay
+    to read. False means it is not on the list, not that it is free to read.
+    """
+
+    paywalled: Annotated[bool, Field(title="Paywalled")] = False
+
+
 class Usage(BaseModel):
     credits: int
 
 
 class SearchResponse(BaseSchema):
-    as_dicts: Annotated[Optional[List[SearchResponseDictItem]], Field(None, title="As Dicts")]
+    as_dicts: Annotated[Optional[List[NewsSearchResultItem]], Field(None, title="As Dicts")]
     as_string: Annotated[Optional[str], Field(None, title="As String")]
     offset: Annotated[Optional[Union[int, str]], Field(None, title="Offset")]
     hit_cache: Annotated[Optional[bool], Field(None, title="Hit Cache")]

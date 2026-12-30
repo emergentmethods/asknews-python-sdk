@@ -19,6 +19,7 @@ from asknews_sdk.dto.distribution import (
 )
 from asknews_sdk.dto.error import APIErrorModel, HTTPValidationError, ValidationError
 from asknews_sdk.dto.news import (
+    NewsSearchResultItem,
     ReferralItem,
     ScrapeDataItem,
     ScrapedURLItem,
@@ -81,6 +82,7 @@ __all__ = (
     "ScrapeItem",
     "SearchResponse",
     "SearchResponseDictItem",
+    "NewsSearchResultItem",
     "URLIndexingRequest",
     "URLIndexingResponse",
     "WikiSearchResponse",
