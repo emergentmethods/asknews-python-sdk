@@ -375,14 +375,21 @@ def test_sync_news_api_search_news_results_carry_paywalled(
         assert isinstance(article, dto.SearchResponseDictItem)
 
 
-def test_search_response_accepts_search_response_dict_items():
+@pytest.mark.parametrize("container", [list, tuple])
+def test_search_response_accepts_search_response_dict_items(container):
     item = dto.SearchResponseDictItem.model_validate(build_article_payload())
 
-    response = SearchResponse(as_dicts=[item])
+    response = SearchResponse(as_dicts=container([item]))
 
     assert isinstance(response.as_dicts[0], dto.NewsSearchResultItem)
     assert response.as_dicts[0].paywalled is False
     assert response.as_dicts[0].model_dump(exclude={"paywalled"}) == item.model_dump()
+
+
+def test_search_response_loads_strict_json():
+    body = SearchResponse(as_dicts=[build_article_payload()]).model_dump_json()
+
+    assert SearchResponse.model_validate_json(body, strict=True).as_dicts
 
 
 LABELLED_ARTICLE = build_article_payload(paywalled=True)

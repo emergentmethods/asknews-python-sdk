@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any, Dict, List, Optional, Union
+from typing import Annotated, Dict, List, Optional, Union
 
-from pydantic import BaseModel, Field, RootModel, field_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 from asknews_sdk.dto.base import Article, BaseSchema
 from asknews_sdk.dto.stories import RedditThread
@@ -19,6 +19,8 @@ class NewsSearchResultItem(SearchResponseDictItem):
     to read. False means it is not on the list, not that it is free to read.
     """
 
+    model_config = ConfigDict(from_attributes=True)
+
     paywalled: Annotated[bool, Field(title="Paywalled")] = False
 
 
@@ -32,19 +34,6 @@ class SearchResponse(BaseSchema):
     offset: Annotated[Optional[Union[int, str]], Field(None, title="Offset")]
     hit_cache: Annotated[Optional[bool], Field(None, title="Hit Cache")]
     usage: Optional[Usage] = None
-
-    @field_validator("as_dicts", mode="before")
-    @classmethod
-    def _convert_search_response_dict_items(cls, value: Any) -> Any:
-        if not isinstance(value, list):
-            return value
-        return [
-            item.model_dump()
-            if isinstance(item, SearchResponseDictItem)
-            and not isinstance(item, NewsSearchResultItem)
-            else item
-            for item in value
-        ]
 
 
 class SourceReportItem(BaseModel):
