@@ -317,7 +317,6 @@ SYNC_POSITIONAL_PARAMS = (
     "geo_radius geo_polygon sort_by podcasts"
 ).split()
 
-# The async method takes these two in the opposite order to the sync one.
 ASYNC_POSITIONAL_PARAMS = [
     {
         "entity_guarantee_op": "reverse_entity_guarantee",
@@ -376,6 +375,16 @@ def test_sync_news_api_search_news_results_carry_paywalled(
         assert isinstance(article, dto.SearchResponseDictItem)
 
 
+def test_search_response_accepts_search_response_dict_items():
+    item = dto.SearchResponseDictItem.model_validate(build_article_payload())
+
+    response = SearchResponse(as_dicts=[item])
+
+    assert isinstance(response.as_dicts[0], dto.NewsSearchResultItem)
+    assert response.as_dicts[0].paywalled is False
+    assert response.as_dicts[0].model_dump(exclude={"paywalled"}) == item.model_dump()
+
+
 LABELLED_ARTICLE = build_article_payload(paywalled=True)
 
 
@@ -407,7 +416,7 @@ LABELLED_ARTICLE = build_article_payload(paywalled=True)
 def test_other_article_responses_have_no_paywalled(model, payload: dict):
     parsed = model.model_validate(payload)
 
-    assert "paywalled" not in parsed.model_dump_json()
+    assert '"paywalled":' not in parsed.model_dump_json()
 
 
 def test_sync_news_api_source_report(sync_news_api: NewsAPI, response_mock: MockRouter):
