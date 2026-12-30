@@ -140,6 +140,7 @@ class NewsAPI(BaseAPI[APIClient]):
         geo_polygon: Optional[str] = None,
         sort_by: Optional[Literal["relevance", "pub_date"]] = None,
         podcasts: Literal["include", "only", "none"] = "include",
+        paywalled: Optional[Literal["include", "only", "none"]] = None,
         *,
         http_headers: Optional[Dict] = None,
     ) -> SearchResponse:
@@ -201,6 +202,15 @@ class NewsAPI(BaseAPI[APIClient]):
             searches news and podcasts, 'only' searches podcasts only, and 'none'
             excludes podcasts. Defaults to 'include'.
         :type podcasts: Literal["include", "only", "none"]
+        :param paywalled: Filter by whether a source normally charges readers. 'only'
+            returns articles marked as paywalled, 'none' excludes them, and 'include'
+            allows both. Setting any value overrides `premium`. Defaults to None, which
+            sends nothing and keeps `premium` in effect. With `premium` off, 'include'
+            can return more articles than omission.
+        :type paywalled: Optional[Literal["include", "only", "none"]]
+        :param premium: Legacy, use `paywalled` instead. Set to True to include premium
+            sources. Ignored when `paywalled` is sent. Defaults to False.
+        :type premium: Optional[bool]
         :param http_headers: Additional HTTP headers.
         :type http_headers: Optional[Dict]
         :return: The search response.
@@ -228,6 +238,7 @@ class NewsAPI(BaseAPI[APIClient]):
                 "domain_url": domain_url,
                 "bad_domain_url": bad_domain_url,
                 "podcasts": podcasts,
+                "paywalled": paywalled,
                 "page_rank": page_rank,
                 "diversify_sources": diversify_sources,
                 "strategy": strategy,
@@ -633,6 +644,7 @@ class AsyncNewsAPI(BaseAPI[AsyncAPIClient]):
         geo_polygon: Optional[str] = None,
         sort_by: Optional[Literal["relevance", "pub_date"]] = None,
         podcasts: Literal["include", "only", "none"] = "include",
+        paywalled: Optional[Literal["include", "only", "none"]] = None,
         *,
         http_headers: Optional[Dict] = None,
     ) -> SearchResponse:
@@ -645,6 +657,15 @@ class AsyncNewsAPI(BaseAPI[AsyncAPIClient]):
             searches news and podcasts, 'only' searches podcasts only, and 'none'
             excludes podcasts. Defaults to 'include'.
         :type podcasts: Literal["include", "only", "none"]
+        :param paywalled: Filter by whether a source normally charges readers. 'only'
+            returns articles marked as paywalled, 'none' excludes them, and 'include'
+            allows both. Setting any value overrides `premium`. Defaults to None, which
+            sends nothing and keeps `premium` in effect. With `premium` off, 'include'
+            can return more articles than omission.
+        :type paywalled: Optional[Literal["include", "only", "none"]]
+        :param premium: Legacy, use `paywalled` instead. Set to True to include premium
+            sources. Ignored when `paywalled` is sent. Defaults to False.
+        :type premium: Optional[bool]
         """
         response = await self.client.request(
             method="GET",
@@ -668,6 +689,7 @@ class AsyncNewsAPI(BaseAPI[AsyncAPIClient]):
                 "domain_url": domain_url,
                 "bad_domain_url": bad_domain_url,
                 "podcasts": podcasts,
+                "paywalled": paywalled,
                 "page_rank": page_rank,
                 "diversify_sources": diversify_sources,
                 "strategy": strategy,

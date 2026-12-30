@@ -4,9 +4,22 @@ import pytest
 from polyfactory.factories.pydantic_factory import ModelFactory
 from respx import MockRouter
 
+from asknews_sdk import dto
 from asknews_sdk.api.news import AsyncNewsAPI, NewsAPI
 from asknews_sdk.client import APIClient, AsyncAPIClient
-from asknews_sdk.dto.news import ArticleResponse, SearchResponse, SourceReportResponse
+from asknews_sdk.dto.base import Article
+from asknews_sdk.dto.chat import ForecastResponse
+from asknews_sdk.dto.deepnews import (
+    CreateDeepNewsResponseStreamSourceBatchNewsEntry,
+    CreateDeepNewsResponseStreamSourcesNewsSource,
+    DeepNewsSources,
+)
+from asknews_sdk.dto.news import (
+    ArticleResponse,
+    GraphResponse,
+    SearchResponse,
+    SourceReportResponse,
+)
 from asknews_sdk.errors import ResourceNotFoundError
 from asknews_sdk.response import APIResponse, AsyncAPIResponse
 from tests.test_wikidata_entities import build_article_payload
@@ -19,6 +32,9 @@ class MockSearchResponse(ModelFactory[SearchResponse]):
     ...
 
 class MockSourceReportResponse(ModelFactory[SourceReportResponse]):
+    ...
+
+class MockForecastResponse(ModelFactory[ForecastResponse]):
     ...
 
 
@@ -243,6 +259,171 @@ def test_sync_news_api_search_news_omitted_wikidata_entities(
     assert isinstance(response, SearchResponse)
     assert response.as_dicts[0].wikidata_entities is None
     assert mock_route.called
+
+
+def test_sync_news_api_search_news_omits_paywalled_by_default(
+    sync_news_api: NewsAPI, response_mock: MockRouter
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+
+    sync_news_api.search_news("query", premium=True)
+
+    params = mock_route.calls.last.request.url.params
+    assert "paywalled" not in params
+    assert params["premium"] == "True"
+
+
+async def test_async_news_api_search_news_omits_paywalled_by_default(
+    async_news_api: AsyncNewsAPI, response_mock: MockRouter
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+
+    await async_news_api.search_news("query", premium=True)
+
+    params = mock_route.calls.last.request.url.params
+    assert "paywalled" not in params
+    assert params["premium"] == "True"
+
+
+@pytest.mark.parametrize("paywalled", ["include", "only", "none"])
+def test_sync_news_api_search_news_sends_paywalled(
+    sync_news_api: NewsAPI, response_mock: MockRouter, paywalled: str
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+
+    sync_news_api.search_news("query", paywalled=paywalled)
+
+    assert mock_route.calls.last.request.url.params.get_list("paywalled") == [paywalled]
+
+
+@pytest.mark.parametrize("paywalled", ["include", "only", "none"])
+async def test_async_news_api_search_news_sends_paywalled(
+    async_news_api: AsyncNewsAPI, response_mock: MockRouter, paywalled: str
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+
+    await async_news_api.search_news("query", paywalled=paywalled)
+
+    assert mock_route.calls.last.request.url.params.get_list("paywalled") == [paywalled]
+
+
+SYNC_POSITIONAL_PARAMS = (
+    "query n_articles start_timestamp end_timestamp time_filter return_type historical method "
+    "similarity_score_threshold offset categories doc_start_delimiter doc_end_delimiter "
+    "provocative reporting_voice domain_url bad_domain_url page_rank diversify_sources strategy "
+    "hours_back string_guarantee string_guarantee_op reverse_string_guarantee entity_guarantee "
+    "entity_guarantee_op reverse_entity_guarantee return_graphs return_geo countries "
+    "countries_blacklist languages continents sentiment premium authors try_cache geo_lat geo_lon "
+    "geo_radius geo_polygon sort_by podcasts"
+).split()
+
+ASYNC_POSITIONAL_PARAMS = [
+    {
+        "entity_guarantee_op": "reverse_entity_guarantee",
+        "reverse_entity_guarantee": "entity_guarantee_op",
+    }.get(name, name)
+    for name in SYNC_POSITIONAL_PARAMS
+]
+
+
+@pytest.mark.parametrize("appended", [[], ["paywalled"]])
+def test_sync_news_api_search_news_positional_arguments(
+    sync_news_api: NewsAPI, response_mock: MockRouter, appended: list
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+    names = SYNC_POSITIONAL_PARAMS + appended
+
+    sync_news_api.search_news(*(f"value-of-{name}" for name in names))
+
+    assert dict(mock_route.calls.last.request.url.params) == {
+        name: f"value-of-{name}" for name in names
+    }
+
+
+@pytest.mark.parametrize("appended", [[], ["paywalled"]])
+async def test_async_news_api_search_news_positional_arguments(
+    async_news_api: AsyncNewsAPI, response_mock: MockRouter, appended: list
+):
+    mock_route = response_mock.get("/v1/news/search").respond(json={})
+    names = ASYNC_POSITIONAL_PARAMS + appended
+
+    await async_news_api.search_news(*(f"value-of-{name}" for name in names))
+
+    assert dict(mock_route.calls.last.request.url.params) == {
+        name: f"value-of-{name}" for name in names
+    }
+
+
+def test_sync_news_api_search_news_results_carry_paywalled(
+    sync_news_api: NewsAPI, response_mock: MockRouter
+):
+    response_mock.get("/v1/news/search").respond(
+        json={
+            "as_dicts": [
+                build_article_payload(paywalled=True),
+                build_article_payload(paywalled=False),
+                build_article_payload(),
+            ]
+        }
+    )
+
+    response = sync_news_api.search_news("query", return_type="dicts")
+
+    assert [article.paywalled for article in response.as_dicts] == [True, False, False]
+    for article in response.as_dicts:
+        assert isinstance(article, dto.NewsSearchResultItem)
+        assert isinstance(article, dto.SearchResponseDictItem)
+
+
+@pytest.mark.parametrize("container", [list, tuple])
+def test_search_response_accepts_search_response_dict_items(container):
+    item = dto.SearchResponseDictItem.model_validate(build_article_payload())
+
+    response = SearchResponse(as_dicts=container([item]))
+
+    assert isinstance(response.as_dicts[0], dto.NewsSearchResultItem)
+    assert response.as_dicts[0].paywalled is False
+    assert response.as_dicts[0].model_dump(exclude={"paywalled"}) == item.model_dump()
+
+
+def test_search_response_loads_strict_json():
+    body = SearchResponse(as_dicts=[build_article_payload()]).model_dump_json()
+
+    assert SearchResponse.model_validate_json(body, strict=True).as_dicts
+
+
+LABELLED_ARTICLE = build_article_payload(paywalled=True)
+
+
+@pytest.mark.parametrize(
+    ("model", "payload"),
+    [
+        (ArticleResponse, LABELLED_ARTICLE),
+        (Article, LABELLED_ARTICLE),
+        (dto.SearchResponseDictItem, LABELLED_ARTICLE),
+        (
+            GraphResponse,
+            {"full_graph": {}, "disambiguations": [], "articles": [LABELLED_ARTICLE]},
+        ),
+        (DeepNewsSources, {"news": [LABELLED_ARTICLE], "web": [], "charts": []}),
+        (CreateDeepNewsResponseStreamSourcesNewsSource, {"data": LABELLED_ARTICLE}),
+        (
+            CreateDeepNewsResponseStreamSourceBatchNewsEntry,
+            {"source_id": "1", "source": LABELLED_ARTICLE},
+        ),
+        (
+            ForecastResponse,
+            {
+                **MockForecastResponse.build(sources=[]).model_dump(mode="json"),
+                "sources": [LABELLED_ARTICLE],
+            },
+        ),
+    ],
+)
+def test_other_article_responses_have_no_paywalled(model, payload: dict):
+    parsed = model.model_validate(payload)
+
+    assert '"paywalled":' not in parsed.model_dump_json()
 
 
 def test_sync_news_api_source_report(sync_news_api: NewsAPI, response_mock: MockRouter):
